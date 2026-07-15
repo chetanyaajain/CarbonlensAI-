@@ -1,0 +1,17 @@
+weights:
+  specificity: 0.30
+  evidence_alignment: 0.40
+  trend_consistency: 0.20
+  science_alignment: 0.10
+
+thresholds:
+  contradiction_confidence: 0.70
+  support_confidence: 0.70
+  llm_escalation_confidence: 0.75
+
+claim_specificity:
+  metric_present: 0.30
+  year_present: 0.25
+  scope_present: 0.25
+  methodology_present: 0.20
+

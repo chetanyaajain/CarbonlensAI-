@@ -1,0 +1,11 @@
+company,year,scope1,scope2,scope3,revenue_usd_m,methodology
+Acme Energy,2021,1200,300,7600,11800,GHG Protocol market-based
+Acme Energy,2022,1310,340,8100,12150,GHG Protocol market-based
+Acme Energy,2023,1400,380,9200,12550,GHG Protocol market-based
+Verdant Retail,2021,420,610,5400,8800,GHG Protocol location-based
+Verdant Retail,2022,390,520,4920,9100,GHG Protocol location-based
+Verdant Retail,2023,330,430,4510,9600,GHG Protocol location-based
+NorthStar Cement,2021,4800,1200,3200,6700,GHG Protocol market-based
+NorthStar Cement,2022,4750,1110,3450,6900,GHG Protocol market-based
+NorthStar Cement,2023,4680,1020,3700,7100,GHG Protocol market-based
+
