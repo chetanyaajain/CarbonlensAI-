@@ -1,431 +1,181 @@
-# Carbon Lens AI
+<div align="center">
 
-**Carbon Lens AI** is an AI-powered sustainability report auditor. It helps users upload a company climate or ESG report, extracts the climate claims inside it, checks those claims against evidence sources, and returns a clear claim-by-claim credibility report.
+<img src="docs/assets/banner.svg" alt="Carbon Lens AI: claim-by-claim credibility for climate reports" width="100%">
 
-The goal is simple: companies make climate claims every year, but checking whether those claims are specific, measurable, and supported by evidence is still mostly manual. Carbon Lens AI turns that workflow into a structured AI system.
+<p>
+  <a href="https://github.com/chetanyaajain/CarbonlensAI-/actions/workflows/ci.yml"><img src="https://github.com/chetanyaajain/CarbonlensAI-/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11">
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/PostgreSQL-pgvector-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose">
+</p>
 
----
+<p>
+  <a href="#how-a-claim-is-scored">Scoring</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#api">API</a> ·
+  <a href="#what-is-real-today">What is real today</a>
+</p>
 
-## What The Project Does
-
-Carbon Lens AI reads a sustainability report and answers questions like:
-
-- What climate claims did the company make?
-- Are the claims specific or vague?
-- Do the claims mention measurable numbers, years, scopes, or targets?
-- Is there evidence that supports or contradicts the claim?
-- Which public sources should be opened to verify the claim?
-- What is the credibility score for each claim?
-
-The app returns:
-
-- Extracted climate claims
-- Claim type labels
-- Credibility scores
-- Verdicts such as `supported`, `unverified`, `contradicted`, or `vague`
-- Evidence excerpts
-- Source links for verification
-- JSON export for researchers or analysts
+</div>
 
 ---
 
-## Why This Matters
+Companies publish climate claims every year: *"We reduced Scope 3 emissions by 18%."* *"Net zero by 2040."* *"Committed to a greener future."* Some can be checked and some can't, and telling them apart is still mostly manual work for analysts, journalists and researchers.
 
-Corporate sustainability reports often contain claims like:
+**Carbon Lens AI reads a sustainability report and returns a claim-by-claim audit.** It pulls out every climate claim and labels its type. It checks the claim against emissions data and public sources, then gives it a 0–100 credibility score, a verdict, and the links an analyst needs to check it themselves.
 
-> "We reduced Scope 3 emissions by 18%."
+## What you get
 
-> "We will reach net-zero emissions by 2040."
+| | |
+|---|---|
+| **Claim extraction** | Climate sentences pulled from PDF or TXT reports: emissions, net zero, renewables, Scope 1/2/3 |
+| **Claim types** | `quantitative_historical` · `quantitative_target` · `qualitative_vague` · `process_claim` |
+| **Evidence** | CDP-style emissions rows for known companies, and CDP, SBTi, SEC EDGAR, IPCC AR6 and GDELT links for every claim |
+| **Verdicts** | `supported` · `unverified` · `contradicted` · `vague`, each with its evidence excerpts |
+| **Analyst dashboard** | Credibility ring, claim cards, evidence side panel, search and filter, company comparison, JSON export |
 
-> "We are committed to a greener future."
+## How a claim is scored
 
-Some claims are measurable and can be checked. Others are vague, incomplete, or difficult to verify. Journalists, ESG analysts, climate researchers, investors, NGOs, and regulators spend a lot of time manually checking these statements.
+```text
+score = 0.30 · specificity          # metric, year, scope, methodology present?
+      + 0.40 · evidence alignment   # does evidence support or contradict it?
+      + 0.20 · trend consistency    # does the emissions trend agree?
+      + 0.10 · science alignment    # consistent with IPCC / SBTi benchmarks?
+```
 
-Carbon Lens AI demonstrates how AI/ML can support that process with a transparent, evidence-first workflow.
+| Verdict | Rule (from [`credibility.py`](backend/ml/scoring/credibility.py)) |
+|---|---|
+| `contradicted` | Any evidence contradicts the claim with confidence ≥ 0.70 |
+| `vague` | Claim classified `qualitative_vague` (its specificity is capped at 0.25) |
+| `supported` | Evidence supports it with confidence ≥ 0.70 **and** score ≥ 65 |
+| `unverified` | Everything else, including any company not in the local dataset |
 
----
-
-## Key Features
-
-### Report Upload
-
-- Upload a sustainability report as PDF or TXT.
-- Paste report text directly if you want a quick test.
-- Analyze reports from any climate or ESG company.
-
-### Claim Extraction
-
-- Finds climate-related sentences in long report text.
-- Focuses on emissions, carbon, net zero, renewable energy, sustainability, Scope 1, Scope 2, and Scope 3 claims.
-
-### Claim Classification
-
-Claims are classified into:
-
-- `quantitative_historical`: past measurable claim
-- `quantitative_target`: future target or commitment
-- `qualitative_vague`: broad or aspirational language
-- `process_claim`: action or implementation claim
-
-### Evidence And Verification Links
-
-Each claim includes evidence rows and verification links. Current source types include:
-
-- CDP public data search
-- SBTi target registry
-- SEC EDGAR filing search
-- IPCC AR6 climate benchmarks
-- GDELT climate/news lookup
-- Local sample emissions rows for demo companies
-
-### Credibility Scoring
-
-Each claim gets a score from 0 to 100 based on:
-
-- Specificity
-- Evidence alignment
-- Emissions trend consistency
-- Science-target alignment
-
-The scoring weights are documented in [config/scoring.yaml](config/scoring.yaml).
-
-### Analyst Dashboard
-
-The frontend includes:
-
-- Company audit summary
-- Animated credibility ring
-- Claim cards
-- Evidence side panel
-- Verification source links
-- Search/filter
-- JSON export
-- PDF/TXT upload UI
-- Professional 3D-style motion and dashboard polish
-
----
-
-## Tech Stack
-
-### Frontend
-
-- Next.js
-- React
-- TypeScript
-- Lucide icons
-- Custom responsive CSS
-
-### Backend
-
-- Python
-- FastAPI
-- Pydantic
-- SQLAlchemy models
-- Celery worker entry point
-- Redis-ready async architecture
-
-### AI/ML Pipeline
-
-- Rule-based claim extraction MVP
-- Claim classification logic
-- Structured emissions lookup
-- News/source retrieval
-- Science-target grounding
-- Heuristic NLI-style contradiction scoring
-- Credibility scoring engine
-
-### Infrastructure
-
-- Docker Compose
-- PostgreSQL with pgvector-ready design
-- Redis
-- GitHub Actions CI
-
----
+**An unknown company is never marked "supported".** With no structured evidence, a claim stays `unverified` and gets authoritative links for a human to follow. The weights also appear in [`config/scoring.yaml`](config/scoring.yaml), but the engine currently hard-codes the same values.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-  A["PDF or TXT Sustainability Report"] --> B["Text Extraction"]
-  B --> C["Climate Claim Extraction"]
-  C --> D["Claim Classification"]
-  D --> E["Evidence Retrieval"]
-  E --> E1["CDP / Emissions Data"]
-  E --> E2["SBTi / IPCC Benchmarks"]
-  E --> E3["SEC EDGAR / Public Filings"]
-  E --> E4["GDELT / News Lookup"]
-  E1 --> F["Contradiction + Support Scoring"]
-  E2 --> F
-  E3 --> F
-  E4 --> F
-  F --> G["Credibility Score"]
-  G --> H["FastAPI JSON Response"]
-  H --> I["Next.js Dashboard"]
+  A["PDF / TXT report"] --> B["pdf_parser<br/>text extraction"]
+  B --> C["claim_extractor<br/>climate sentences"]
+  C --> D["claim_classifier<br/>type + specificity"]
+  D --> E{"Evidence retrieval"}
+  E --> E1["cdp_lookup<br/>sample emissions rows"]
+  E --> E2["science_grounding<br/>IPCC / SBTi"]
+  E --> E3["public_sources<br/>CDP · EDGAR · SBTi links"]
+  E --> E4["news_retrieval<br/>GDELT · sample corpus"]
+  E1 & E2 & E3 & E4 --> F["nli_scorer<br/>support / contradiction"]
+  F --> G["credibility<br/>score + verdict"]
+  G --> H["FastAPI JSON"] --> I["Next.js dashboard"]
 ```
 
-Detailed architecture notes are available in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Each stage is a separate module under [`backend/ml/`](backend/ml), wired together by [`pipeline.py`](backend/ml/pipeline.py). More detail is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the source catalogue is in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
----
-
-## How Verification Works
-
-For every extracted claim, the system tries to attach evidence.
-
-If the company exists in the bundled sample emissions dataset, Carbon Lens AI compares the claim against local CDP-style emissions rows.
-
-If the company is not in the local dataset, the system still returns authoritative verification links so the user can inspect primary or public sources manually:
-
-- CDP public data search for emissions disclosures
-- SEC EDGAR search for regulatory filings
-- SBTi registry for science-based target status
-- IPCC report links for climate benchmark context
-- GDELT links for news and controversy checks
-
-This keeps the result honest. Unknown companies are marked as `unverified` unless there is local structured evidence to support or contradict the claim.
-
----
-
-## Example Workflow
-
-1. Open the dashboard.
-2. Click **Analyze report**.
-3. Upload a PDF/TXT report or paste report text.
-4. Enter the company name and report year.
-5. Run the audit.
-6. Review extracted claims.
-7. Click a claim to see evidence and source links.
-8. Export the result as JSON.
-
----
-
-## Quick Start
+## Quick start
 
 ```bash
-git clone https://github.com/chetanyaajain/CarbonlensAI.git
-cd CarbonlensAI
+git clone https://github.com/chetanyaajain/CarbonlensAI-.git
+cd CarbonlensAI-
+make test    # pipeline tests, standard library only
+make demo    # runs the pipeline on the bundled Acme Energy sample report
 ```
 
-Run backend smoke tests:
-
-```bash
-make test
-```
-
-Run the pipeline demo:
-
-```bash
-make demo
-```
-
----
-
-## Run Locally With Docker
+<details>
+<summary><b>Run the full stack with Docker</b></summary>
 
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 
-Open:
+| Service | URL |
+|---|---|
+| Dashboard | http://localhost:3000 |
+| API docs | http://localhost:8000/docs |
+| Health | http://localhost:8000/health |
 
-- Frontend: http://localhost:3000
-- API docs: http://localhost:8000/docs
-- Health check: http://localhost:8000/health
+Compose starts PostgreSQL (pgvector image), Redis, the API, a Celery worker and the frontend.
 
----
+</details>
 
-## Run Locally Without Docker
-
-Backend:
+<details>
+<summary><b>Run without Docker</b></summary>
 
 ```bash
-python3.11 -m venv .venv311
-source .venv311/bin/activate
+python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements.txt
-uvicorn backend.app.main:app --reload --port 8000
+make api                       # uvicorn on :8000
+
+cd frontend && npm install
+npm run dev                    # Next.js on :3000
 ```
 
-Frontend:
+</details>
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+## API
 
-Then open:
+<details>
+<summary><b>Endpoints and examples</b></summary>
 
-```text
-http://localhost:3000
-```
-
----
-
-## API Endpoints
-
-### Health Check
-
-```http
-GET /health
-```
-
-### Analyze Text
-
-```http
-POST /api/analyze/text
-```
-
-Example:
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/health` | Liveness |
+| `POST` | `/api/analyze/text` | Analyse pasted report text |
+| `POST` | `/api/analyze/pdf` | Analyse an uploaded PDF or TXT (multipart) |
+| `POST` | `/api/analyze/jobs` | **Placeholder:** returns a job id but does not run anything yet |
+| `GET` | `/api/companies/{slug}/sample` | Sample analysis for a bundled company |
+| `POST` | `/api/api-keys/dev` | Issue a development API key |
 
 ```bash
 curl -X POST http://localhost:8000/api/analyze/text \
   -H "Content-Type: application/json" \
-  -d '{
-    "company": "Acme Energy",
-    "report_year": 2024,
-    "text": "Acme Energy reduced Scope 1 and Scope 2 emissions by 30% between 2021 and 2023."
-  }'
-```
+  -d '{"company": "Acme Energy", "report_year": 2024,
+       "text": "Acme Energy reduced Scope 1 and Scope 2 emissions by 30% between 2021 and 2023."}'
 
-### Analyze PDF Or TXT Upload
-
-```http
-POST /api/analyze/pdf
-```
-
-Example:
-
-```bash
 curl -X POST http://localhost:8000/api/analyze/pdf \
-  -F "company=Acme Energy" \
-  -F "report_year=2024" \
+  -F "company=Acme Energy" -F "report_year=2024" \
   -F "file=@data/sample/acme_energy_report.txt;type=text/plain"
 ```
 
----
+Public requests are rate-limited per hour (`PUBLIC_RATE_LIMIT_PER_HOUR`, `AUTH_RATE_LIMIT_PER_HOUR`).
 
-## Project Structure
+</details>
+
+## Project structure
 
 ```text
-carbon-lens-ai/
-  backend/
-    app/
-      api/              FastAPI routes
-      core/             config, security, rate limiting
-      models/           SQLAlchemy models
-      schemas/          Pydantic schemas
-    ml/
-      extraction/       claim extraction and classification
-      ingestion/        PDF/TXT parsing
-      retrieval/        emissions, news, science, source links
-      scoring/          credibility score logic
-      verification/     NLI-style evidence scoring
-    tasks/              Celery worker entry point
-    tests/              backend smoke tests
-  frontend/
-    app/                Next.js app routes
-    components/         dashboard components
-    lib/                types and sample data mapping
-  data/sample/          small local demo dataset
-  docs/                 architecture, roadmap, interview guide
-  docker/               Dockerfiles
-  config/scoring.yaml   score weights and thresholds
+backend/app/        FastAPI: routes, config, security, rate limiting, models, schemas
+backend/ml/         ingestion · extraction · retrieval · verification · scoring · pipeline.py
+backend/tasks/      Celery task (defined, not yet dispatched by the API)
+backend/tests/      pipeline tests
+frontend/           Next.js: overview, company/[slug], compare; claim, evidence and ring components
+config/scoring.yaml score weights and thresholds (mirrors the code)
+data/sample/        sample report, CDP-style emissions CSV, news corpus
+docs/               architecture, data sources, roadmap
 ```
 
----
+## What is real today
 
-## Data Sources
+| Working | Not yet |
+|---|---|
+| Text and PDF/TXT analysis endpoints | Live CDP / SBTi / EDGAR ingestion (sample data plus verification links for now) |
+| Rule-based claim extraction and classification | Transformer NLI: contradiction detection is a heuristic in `nli_scorer.py` |
+| Evidence links for every claim, any company | Embeddings in pgvector: the database image is ready, but nothing is stored yet |
+| Scoring and verdicts with tests (CI runs them) | Background jobs: `/api/analyze/jobs` is a placeholder |
+| Dashboard with comparison and JSON export | Entity matching by CIK / ticker / LEI |
 
-Current demo/source integrations:
+Carbon Lens AI is an analytical assistant. It surfaces claims, evidence signals and sources for a human to review. It does not make legal findings of greenwashing.
 
-- [CDP Open Data Portal](https://data.cdp.net/)
-- [CDP Data](https://cdp.net/en/data)
-- [Science Based Targets initiative](https://sciencebasedtargets.org/companies-taking-action)
-- [SEC EDGAR Search](https://www.sec.gov/edgar/search/)
-- [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
-- [IPCC AR6 WGIII](https://www.ipcc.ch/report/ar6/wg3/)
-- [GDELT Project](https://www.gdeltproject.org/)
+## Roadmap
 
----
+- [ ] Load scoring weights from `config/scoring.yaml` so tuning doesn't need a code change
+- [ ] Wire `/api/analyze/jobs` to the existing Celery task and add a status endpoint
+- [ ] Replace the heuristic NLI with a DeBERTa NLI model, and evaluate it on labelled claims
+- [ ] Ingest real CDP and SBTi datasets into PostgreSQL with company alias matching
+- [ ] Sentence-transformer retrieval over report, news and science passages in pgvector
 
-## What Is Implemented Now
-
-- Working PDF/TXT upload endpoint
-- Working text analysis endpoint
-- Working dashboard
-- Evidence links in the UI
-- JSON export
-- Unknown-company fallback verification links
-- Sample emissions dataset
-- Sample news/source corpus
-- Backend tests
-- Frontend build and typecheck
-- Docker-ready architecture
-
----
-
-## Current Limitations
-
-This is an MVP, not a legal or regulatory decision system.
-
-Important limitations:
-
-- The bundled emissions data is small sample data.
-- Unknown companies are linked to public verification sources but are not automatically fully validated against live CDP/SEC databases yet.
-- The current contradiction detector is a lightweight heuristic implementation.
-- Production use should add live dataset ingestion, stronger entity matching, and model evaluation.
-
-The project is designed so these upgrades can be added cleanly.
-
----
-
-## Production Upgrade Plan
-
-Planned improvements:
-
-- Ingest real CDP/SBTi datasets into PostgreSQL.
-- Add company alias matching using CIK, ticker, LEI, and fuzzy matching.
-- Store report/news/science embeddings in pgvector.
-- Add sentence-transformer retrieval.
-- Add DeBERTa NLI contradiction detection.
-- Add structured LLM explanations for uncertain cases.
-- Add background job queue for long PDF reports.
-- Add authenticated API keys and usage limits.
-- Add historical company audit pages.
-- Add benchmark dashboards by sector.
-
----
-
-## Why This Is A Strong AI/ML Project
-
-This project demonstrates:
-
-- NLP pipeline design
-- Claim extraction
-- Claim classification
-- Evidence retrieval
-- RAG-style source grounding
-- Contradiction detection
-- Backend API design
-- File upload handling
-- Async system architecture
-- Database schema thinking
-- Frontend product design
-- Deployment readiness
-
-It is not a basic chatbot, image classifier, or CRUD app. It solves a real-world information verification problem with practical AI engineering.
-
----
-
-## Resume Description
-
-**Carbon Lens AI**  
-Built an AI-powered sustainability report auditor that extracts climate claims from PDF/TXT reports, classifies claims by verification type, retrieves evidence from emissions/science/filing/news sources, and produces claim-level credibility scores with transparent source links. Implemented a FastAPI backend, modular NLP pipeline, PDF upload workflow, evidence scoring engine, and professional Next.js analyst dashboard with JSON export.
-
----
-
-## Disclaimer
-
-Carbon Lens AI is an analytical assistant. It does not make legal conclusions about whether a company is guilty of greenwashing. It surfaces claims, evidence signals, and verification links so analysts can review them more efficiently.
-
+See [docs/ROADMAP.md](docs/ROADMAP.md).
