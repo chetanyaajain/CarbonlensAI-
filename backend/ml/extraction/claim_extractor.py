@@ -34,11 +34,19 @@ CLIMATE_TERMS = (
 )
 
 
+PARAGRAPH_BREAK_RE = re.compile(r"\n\s*\n")
+
+
 def split_sentences(text: str) -> list[str]:
-    normalized = re.sub(r"\s+", " ", text).strip()
-    if not normalized:
-        return []
-    return [sentence.strip() for sentence in SENTENCE_SPLIT_RE.split(normalized) if sentence.strip()]
+    # Split on blank lines first: headings and titles rarely end in a full stop,
+    # so collapsing all whitespace would glue them onto the next sentence.
+    # A single newline is still joined, because PDF text wraps mid-sentence.
+    sentences: list[str] = []
+    for paragraph in PARAGRAPH_BREAK_RE.split(text.replace("\r\n", "\n")):
+        normalized = re.sub(r"\s+", " ", paragraph).strip()
+        if normalized:
+            sentences.extend(s.strip() for s in SENTENCE_SPLIT_RE.split(normalized) if s.strip())
+    return sentences
 
 
 def is_climate_claim(sentence: str) -> bool:
